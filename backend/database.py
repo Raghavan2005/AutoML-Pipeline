@@ -64,4 +64,14 @@ class TrainedModel(Base):
     experiment = relationship("Experiment", back_populates="trained_models")
 
 
+class ExperimentLog(Base):
+    __tablename__ = "experiment_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    experiment_id = Column(Integer, ForeignKey("experiments.id"), nullable=False)
+    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    level = Column(String, default="INFO")
+    message = Column(Text, nullable=False)
+
+
 Base.metadata.create_all(bind=engine)

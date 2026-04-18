@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDropzone } from "react-dropzone";
 import { uploadDataset } from "../api";
+import Stepper from "../components/Stepper";
 
 function Upload() {
   const [uploading, setUploading] = useState(false);
@@ -11,10 +12,8 @@ function Upload() {
   const onDrop = async (acceptedFiles) => {
     const file = acceptedFiles[0];
     if (!file) return;
-
     setUploading(true);
     setError(null);
-
     try {
       const res = await uploadDataset(file);
       navigate(`/eda/${res.data.id}`);
@@ -32,25 +31,26 @@ function Upload() {
   });
 
   return (
-    <div>
-      <h1 style={{ marginBottom: "1.5rem", color: "#c4b5fd" }}>
-        Upload Your Dataset
-      </h1>
-      <div
-        {...getRootProps()}
-        className={`dropzone ${isDragActive ? "active" : ""}`}
-      >
+    <div className="fade-in">
+      <Stepper current={1} />
+      <h1 className="page-title">Upload Dataset</h1>
+      <div {...getRootProps()} className="dropzone">
         <input {...getInputProps()} />
-        <div className="icon">+</div>
         {uploading ? (
-          <p>Uploading...</p>
+          <div className="loading-overlay" style={{ padding: "1rem" }}>
+            <div className="spinner" />
+            <p>Uploading...</p>
+          </div>
         ) : isDragActive ? (
-          <p>Drop your CSV file here</p>
+          <p>Drop it here</p>
         ) : (
-          <p>Drag & drop a CSV file here, or click to browse</p>
+          <>
+            <div className="drop-icon">+</div>
+            <p>Drag & drop a CSV file, or click to browse</p>
+          </>
         )}
       </div>
-      {error && <div className="error" style={{ marginTop: "1rem" }}>{error}</div>}
+      {error && <div className="error">{error}</div>}
     </div>
   );
 }

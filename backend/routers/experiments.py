@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from database import get_db, Dataset, Experiment, TrainedModel
+from database import get_db, Dataset, Experiment, TrainedModel, ExperimentLog
 from models.schemas import ExperimentCreate
 from tasks.train_task import run_experiment
 
@@ -28,7 +28,7 @@ def create_experiment(req: ExperimentCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(experiment)
 
-    run_experiment.delay(experiment.id)
+    run_experiment(experiment.id)
 
     return {"id": experiment.id, "status": experiment.status, "total_models": model_count}
 
@@ -47,6 +47,25 @@ def get_experiment(experiment_id: int, db: Session = Depends(get_db)):
         "created_at": exp.created_at,
         "completed_at": exp.completed_at,
     }
+
+
+@router.get("/{experiment_id}/logs")
+def get_logs(experiment_id: int, after: int = 0, db: Session = Depends(get_db)):
+    logs = (
+        db.query(ExperimentLog)
+        .filter(ExperimentLog.experiment_id == experiment_id, ExperimentLog.id > after)
+        .order_by(ExperimentLog.id.asc())
+        .all()
+    )
+    return [
+        {
+            "id": log.id,
+            "timestamp": log.timestamp,
+            "level": log.level,
+            "message": log.message,
+        }
+        for log in logs
+    ]
 
 
 @router.get("/{experiment_id}/leaderboard")
